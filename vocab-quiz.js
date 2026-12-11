@@ -226,6 +226,7 @@
 
       .vq-actions .vq-grow {
         flex: 1;
+        display: flex;
       }
 
       .vq-score-box {
@@ -575,5 +576,5 @@
     resetQuiz();
   }
 
-  global.VocabQuiz = { start };
+  global.VocabQuiz = { version: "m3-1.0", start };
 })(window);
