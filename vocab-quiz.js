@@ -1,5 +1,5 @@
 /**
- * VocabQuiz — Thư viện trả bài từ vựng độc lập (Phong cách Gemini Neural Expressive)
+ * VocabQuiz — Thư viện trả bài từ vựng sử dụng nguyên bản Material 3 (@material/web)
  *
  * Cách dùng sau khi đưa file này lên GitHub / jsDelivr:
  *   <script src="https://cdn.jsdelivr.net/gh/USER/REPO/vocab-quiz.js"></script>
@@ -7,13 +7,14 @@
  *     VocabQuiz.start([
  *       ["apple", "quả táo"],
  *       ["book", "quyển sách"]
- *     ], { title: "Bài 1: Cơ bản" });
+ *     ]);
  *   </script>
  */
 (function (global) {
   "use strict";
 
-  const STYLE_ID = "vq-neural-style";
+  const STYLE_ID = "vq-m3-style";
+  let m3ReadyPromise = null;
 
   /**
    * Tự động thêm thẻ viewport nếu trang gọi thư viện chưa khai báo
@@ -28,90 +29,145 @@
   }
 
   /**
-   * Chèn CSS phong cách Gemini Neural Expressive (chỉ chèn 1 lần)
+   * Nạp font Roboto, Material Symbols Rounded và các Web Component nguyên bản của Material 3
+   */
+  function loadMaterial3() {
+    if (m3ReadyPromise) return m3ReadyPromise;
+
+    const fonts = [
+      "https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap",
+      "https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0,0"
+    ];
+
+    fonts.forEach((href) => {
+      if (!document.querySelector(`link[href="${href}"]`)) {
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = href;
+        document.head.appendChild(link);
+      }
+    });
+
+    // Tải các thành phần nguyên bản từ @material/web (M3)
+    const components = [
+      "https://esm.run/@material/web/button/filled-button.js",
+      "https://esm.run/@material/web/button/filled-tonal-button.js",
+      "https://esm.run/@material/web/iconbutton/icon-button.js",
+      "https://esm.run/@material/web/textfield/outlined-text-field.js",
+      "https://esm.run/@material/web/progress/linear-progress.js",
+      "https://esm.run/@material/web/chips/assist-chip.js",
+      "https://esm.run/@material/web/divider/divider.js",
+      "https://esm.run/@material/web/icon/icon.js",
+      "https://esm.run/@material/web/elevation/elevation.js"
+    ];
+
+    m3ReadyPromise = Promise.all(components.map((url) => import(url))).catch(() => {
+      // Dự phòng nếu môi trường ngoại tuyến không tải được CDN
+    });
+
+    return m3ReadyPromise;
+  }
+
+  /**
+   * Chèn hệ thống Design Tokens chuẩn Material 3 (Light & Dark)
    */
   function injectStyles() {
     if (document.getElementById(STYLE_ID)) return;
-
-    // Tải font Inter nhẹ nhàng
-    if (!document.querySelector('link[href*="fonts.googleapis.com/css2?family=Inter"]')) {
-      const font = document.createElement("link");
-      font.rel = "stylesheet";
-      font.href = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap";
-      document.head.appendChild(font);
-    }
 
     const style = document.createElement("style");
     style.id = STYLE_ID;
     style.textContent = `
       :root {
-        --vq-bg: #f6f8fc;
-        --vq-surface: #ffffff;
-        --vq-surface-alt: #f0f4f9;
-        --vq-text: #1f1f1f;
-        --vq-muted: #5f6368;
-        --vq-border: #e3e8f0;
-        --vq-accent: #1a73e8;
-        --vq-gradient: linear-gradient(135deg, #4285f4 0%, #9b72cb 52%, #d96570 100%);
-        --vq-ok-bg: #e6f4ea;
-        --vq-ok-text: #137333;
-        --vq-err-bg: #fce8e6;
-        --vq-err-text: #c5221f;
-        --vq-shadow: 0 10px 32px rgba(26, 115, 232, 0.08), 0 2px 8px rgba(0, 0, 0, 0.04);
+        --md-ref-typeface-brand: "Roboto", system-ui, -apple-system, sans-serif;
+        --md-ref-typeface-plain: "Roboto", system-ui, -apple-system, sans-serif;
+        --md-icon-font: "Material Symbols Rounded";
+
+        /* Material 3 Baseline Light Color Scheme */
+        --md-sys-color-primary: #3b608f;
+        --md-sys-color-on-primary: #ffffff;
+        --md-sys-color-primary-container: #d4e3ff;
+        --md-sys-color-on-primary-container: #001c3a;
+        --md-sys-color-secondary: #545f71;
+        --md-sys-color-on-secondary: #ffffff;
+        --md-sys-color-secondary-container: #d8e3f8;
+        --md-sys-color-on-secondary-container: #111c2b;
+        --md-sys-color-tertiary: #6d5677;
+        --md-sys-color-tertiary-container: #f6d9ff;
+        --md-sys-color-on-tertiary-container: #261430;
+        --md-sys-color-error: #ba1a1a;
+        --md-sys-color-on-error: #ffffff;
+        --md-sys-color-error-container: #ffdad6;
+        --md-sys-color-on-error-container: #410002;
+        --md-sys-color-surface: #f8f9ff;
+        --md-sys-color-surface-container-lowest: #ffffff;
+        --md-sys-color-surface-container-low: #f2f3fa;
+        --md-sys-color-surface-container: #eceef4;
+        --md-sys-color-surface-container-high: #e7e8ee;
+        --md-sys-color-on-surface: #191c20;
+        --md-sys-color-on-surface-variant: #43474e;
+        --md-sys-color-outline: #73777f;
+        --md-sys-color-outline-variant: #c3c6cf;
+
+        /* M3 Expressive Shape Tokens */
+        --md-sys-shape-corner-medium: 12px;
+        --md-sys-shape-corner-large: 16px;
+        --md-sys-shape-corner-extra-large: 28px;
       }
 
       @media (prefers-color-scheme: dark) {
         :root {
-          --vq-bg: #0e1015;
-          --vq-surface: #171a21;
-          --vq-surface-alt: #222631;
-          --vq-text: #e8eaed;
-          --vq-muted: #9aa0a6;
-          --vq-border: #2c313f;
-          --vq-accent: #8ab4f8;
-          --vq-ok-bg: rgba(52, 168, 83, 0.16);
-          --vq-ok-text: #81c995;
-          --vq-err-bg: rgba(234, 67, 53, 0.16);
-          --vq-err-text: #f28b82;
-          --vq-shadow: 0 14px 38px rgba(0, 0, 0, 0.45);
+          /* Material 3 Baseline Dark Color Scheme */
+          --md-sys-color-primary: #a4c9fe;
+          --md-sys-color-on-primary: #00315d;
+          --md-sys-color-primary-container: #214876;
+          --md-sys-color-on-primary-container: #d4e3ff;
+          --md-sys-color-secondary: #bcc7db;
+          --md-sys-color-on-secondary: #263141;
+          --md-sys-color-secondary-container: #3c4758;
+          --md-sys-color-on-secondary-container: #d8e3f8;
+          --md-sys-color-tertiary: #d9bde3;
+          --md-sys-color-tertiary-container: #543f5e;
+          --md-sys-color-on-tertiary-container: #f6d9ff;
+          --md-sys-color-error: #ffb4ab;
+          --md-sys-color-on-error: #690005;
+          --md-sys-color-error-container: #93000a;
+          --md-sys-color-on-error-container: #ffdad6;
+          --md-sys-color-surface: #111318;
+          --md-sys-color-surface-container-lowest: #0c0e13;
+          --md-sys-color-surface-container-low: #191c20;
+          --md-sys-color-surface-container: #1d2024;
+          --md-sys-color-surface-container-high: #272a2f;
+          --md-sys-color-on-surface: #e1e2e8;
+          --md-sys-color-on-surface-variant: #c3c6cf;
+          --md-sys-color-outline: #8d9199;
+          --md-sys-color-outline-variant: #43474e;
         }
       }
 
       .vq-root {
-        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        background: var(--vq-bg);
-        color: var(--vq-text);
+        font-family: var(--md-ref-typeface-plain);
+        background-color: var(--md-sys-color-surface);
+        color: var(--md-sys-color-on-surface);
         min-height: 100vh;
         margin: 0;
-        padding: 20px 14px;
+        padding: 20px 16px;
         box-sizing: border-box;
         display: flex;
         align-items: center;
         justify-content: center;
       }
 
-      .vq-card {
+      /* M3 Elevated Card Container */
+      .vq-m3-card {
+        position: relative;
         width: 100%;
         max-width: 480px;
-        background: var(--vq-surface);
-        border: 1px solid var(--vq-border);
-        border-radius: 26px;
-        padding: 26px 24px 24px;
-        box-shadow: var(--vq-shadow);
+        background-color: var(--md-sys-color-surface-container-low);
+        color: var(--md-sys-color-on-surface);
+        border-radius: var(--md-sys-shape-corner-extra-large);
+        padding: 24px;
         box-sizing: border-box;
-        position: relative;
-        overflow: hidden;
-        animation: vq-fade-in 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-      }
-
-      .vq-card::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 3px;
-        background: var(--vq-gradient);
+        --md-elevation-level: 1;
       }
 
       .vq-header {
@@ -123,179 +179,81 @@
       }
 
       .vq-title {
-        font-size: 13px;
-        font-weight: 600;
-        color: var(--vq-muted);
-        letter-spacing: 0.02em;
-      }
-
-      .vq-badge {
-        font-size: 12px;
-        font-weight: 600;
-        padding: 4px 10px;
-        border-radius: 999px;
-        background: var(--vq-surface-alt);
-        color: var(--vq-muted);
+        font-size: 16px;
+        font-weight: 500;
+        line-height: 24px;
+        letter-spacing: 0.15px;
+        color: var(--md-sys-color-on-surface-variant);
       }
 
       .vq-progress {
         width: 100%;
-        height: 5px;
-        background: var(--vq-surface-alt);
-        border-radius: 999px;
-        overflow: hidden;
-        margin-bottom: 24px;
+        margin-bottom: 20px;
+        --md-linear-progress-track-shape: 999px;
       }
 
-      .vq-progress-bar {
-        height: 100%;
-        background: var(--vq-gradient);
-        border-radius: 999px;
-        transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-      }
-
-      .vq-prompt-wrap {
+      .vq-prompt-surface {
+        background-color: var(--md-sys-color-surface-container);
+        border-radius: var(--md-sys-shape-corner-large);
+        padding: 24px 16px;
         text-align: center;
-        padding: 10px 6px 22px;
+        margin-bottom: 20px;
       }
 
-      .vq-hint {
-        display: inline-block;
-        font-size: 12px;
-        font-weight: 500;
-        color: var(--vq-muted);
-        margin-bottom: 8px;
-      }
-
-      .vq-prompt {
-        font-size: clamp(24px, 6vw, 30px);
-        font-weight: 700;
-        line-height: 1.3;
+      .vq-prompt-word {
         margin: 0;
-        letter-spacing: -0.02em;
+        font-size: clamp(24px, 6vw, 32px);
+        font-weight: 400;
+        line-height: 1.28;
+        color: var(--md-sys-color-on-surface);
         word-break: break-word;
       }
 
-      .vq-input-wrap {
-        position: relative;
-        margin-bottom: 16px;
+      .vq-field-wrap {
+        margin-bottom: 20px;
       }
 
-      .vq-input {
+      .vq-field-wrap md-outlined-text-field {
         width: 100%;
-        box-sizing: border-box;
-        font: inherit;
-        font-size: 16px;
-        padding: 14px 42px 14px 16px;
-        border-radius: 16px;
-        border: 1.5px solid var(--vq-border);
-        background: var(--vq-surface-alt);
-        color: var(--vq-text);
-        outline: none;
-        transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
-      }
-
-      .vq-input:focus {
-        border-color: var(--vq-accent);
-        background: var(--vq-surface);
-        box-shadow: 0 0 0 4px rgba(66, 133, 244, 0.14);
-      }
-
-      .vq-clear {
-        position: absolute;
-        right: 10px;
-        top: 50%;
-        transform: translateY(-50%);
-        width: 28px;
-        height: 28px;
-        border: none;
-        border-radius: 50%;
-        background: transparent;
-        color: var(--vq-muted);
-        font-size: 18px;
-        line-height: 1;
-        cursor: pointer;
-        display: none;
-        align-items: center;
-        justify-content: center;
-      }
-
-      .vq-clear:hover {
-        background: var(--vq-border);
-        color: var(--vq-text);
       }
 
       .vq-actions {
         display: flex;
-        gap: 10px;
-      }
-
-      .vq-btn {
-        font: inherit;
-        font-size: 15px;
-        font-weight: 600;
-        padding: 13px 18px;
-        border-radius: 16px;
-        border: none;
-        cursor: pointer;
-        transition: transform 0.15s, opacity 0.2s, background 0.2s;
-        display: inline-flex;
         align-items: center;
-        justify-content: center;
-        gap: 6px;
+        justify-content: flex-end;
+        gap: 12px;
       }
 
-      .vq-btn:active {
-        transform: scale(0.98);
-      }
-
-      .vq-btn-primary {
+      .vq-actions .vq-grow {
         flex: 1;
-        color: #ffffff;
-        background: var(--vq-gradient);
-      }
-
-      .vq-btn-primary:hover {
-        opacity: 0.92;
-      }
-
-      .vq-btn-secondary {
-        background: var(--vq-surface-alt);
-        color: var(--vq-text);
-        border: 1px solid var(--vq-border);
-      }
-
-      .vq-btn-secondary:hover {
-        background: var(--vq-border);
       }
 
       .vq-score-box {
         text-align: center;
-        padding: 6px 0 18px;
+        padding: 8px 0 18px;
       }
 
       .vq-score-num {
-        font-size: 38px;
-        font-weight: 700;
-        letter-spacing: -0.03em;
-        background: var(--vq-gradient);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
         margin: 0;
+        font-size: 40px;
+        font-weight: 500;
+        line-height: 48px;
+        color: var(--md-sys-color-primary);
       }
 
       .vq-score-sub {
-        font-size: 13px;
-        color: var(--vq-muted);
         margin-top: 4px;
+        font-size: 14px;
+        color: var(--md-sys-color-on-surface-variant);
       }
 
       .vq-table-wrap {
-        max-height: 320px;
+        max-height: 310px;
         overflow-y: auto;
-        border: 1px solid var(--vq-border);
-        border-radius: 16px;
-        margin-bottom: 18px;
+        background-color: var(--md-sys-color-surface-container-lowest);
+        border: 1px solid var(--md-sys-color-outline-variant);
+        border-radius: var(--md-sys-shape-corner-large);
+        margin-bottom: 20px;
       }
 
       .vq-table {
@@ -308,17 +266,19 @@
       .vq-table th {
         position: sticky;
         top: 0;
-        background: var(--vq-surface-alt);
-        color: var(--vq-muted);
+        z-index: 1;
+        background-color: var(--md-sys-color-surface-container);
+        color: var(--md-sys-color-on-surface-variant);
         font-size: 12px;
-        font-weight: 600;
-        padding: 10px 12px;
-        border-bottom: 1px solid var(--vq-border);
+        font-weight: 500;
+        letter-spacing: 0.4px;
+        padding: 12px;
+        border-bottom: 1px solid var(--md-sys-color-outline-variant);
       }
 
       .vq-table td {
-        padding: 10px 12px;
-        border-bottom: 1px solid var(--vq-border);
+        padding: 11px 12px;
+        border-bottom: 1px solid var(--md-sys-color-outline-variant);
         vertical-align: middle;
         word-break: break-word;
       }
@@ -327,43 +287,38 @@
         border-bottom: none;
       }
 
-      .vq-pill {
+      .vq-badge {
         display: inline-block;
-        padding: 3px 8px;
-        border-radius: 999px;
+        padding: 4px 10px;
+        border-radius: 8px;
         font-size: 12px;
-        font-weight: 600;
+        font-weight: 500;
       }
 
-      .vq-ok {
-        background: var(--vq-ok-bg);
-        color: var(--vq-ok-text);
+      .vq-badge-ok {
+        background-color: var(--md-sys-color-secondary-container);
+        color: var(--md-sys-color-on-secondary-container);
       }
 
-      .vq-err {
-        background: var(--vq-err-bg);
-        color: var(--vq-err-text);
+      .vq-badge-err {
+        background-color: var(--md-sys-color-error-container);
+        color: var(--md-sys-color-on-error-container);
       }
 
       .vq-notice {
-        padding: 14px;
-        border-radius: 14px;
-        background: var(--vq-err-bg);
-        color: var(--vq-err-text);
+        padding: 16px;
+        border-radius: var(--md-sys-shape-corner-medium);
+        background-color: var(--md-sys-color-error-container);
+        color: var(--md-sys-color-on-error-container);
         font-size: 14px;
         text-align: center;
-      }
-
-      @keyframes vq-fade-in {
-        from { opacity: 0; transform: translateY(8px); }
-        to { opacity: 1; transform: translateY(0); }
       }
     `;
     document.head.appendChild(style);
   }
 
   /**
-   * Tránh lỗi HTML injection khi hiển thị từ vựng hoặc câu trả lời người dùng
+   * Thoát ký tự đặc biệt để hiển thị an toàn trong HTML
    */
   function escapeHtml(str) {
     return String(str).replace(/[&<>"']/g, (ch) => ({
@@ -396,17 +351,17 @@
   }
 
   /**
-   * Khởi chạy bài kiểm tra từ vựng
+   * Khởi chạy bài kiểm tra từ vựng với giao diện Material 3 nguyên bản
    * @param {Array<[string, string]>} vocabList - Mảng các cặp [từ, nghĩa]
    * @param {Object} [options] - Tùy chọn { title, target }
    */
-  function start(vocabList, options = {}) {
+  async function start(vocabList, options = {}) {
     ensureViewport();
     injectStyles();
+    await loadMaterial3();
 
     const title = options.title || "Trả bài từ vựng";
 
-    // Xác định vùng chứa (mặc định tạo full-screen trong body)
     let mount = options.target
       ? (typeof options.target === "string" ? document.querySelector(options.target) : options.target)
       : null;
@@ -422,15 +377,14 @@
     }
     mount.className = "vq-root";
 
-    // Kiểm tra dữ liệu đầu vào
     if (!Array.isArray(vocabList) || vocabList.length === 0) {
-      mount.innerHTML = `<div class="vq-card"><div class="vq-notice">Danh sách từ vựng trống hoặc không hợp lệ.</div></div>`;
+      mount.innerHTML = `<div class="vq-m3-card"><md-elevation></md-elevation><div class="vq-notice">Danh sách từ vựng trống hoặc không hợp lệ.</div></div>`;
       return;
     }
 
     const validList = vocabList.filter((item) => Array.isArray(item) && item.length >= 2);
     if (validList.length === 0) {
-      mount.innerHTML = `<div class="vq-card"><div class="vq-notice">Mỗi mục cần có định dạng ["từ", "nghĩa"].</div></div>`;
+      mount.innerHTML = `<div class="vq-m3-card"><md-elevation></md-elevation><div class="vq-notice">Mỗi mục cần có định dạng ["từ", "nghĩa"].</div></div>`;
       return;
     }
 
@@ -439,13 +393,13 @@
     let results = [];
     let reportText = "";
 
-    // Trộn danh sách và chọn ngẫu nhiên hỏi Từ hoặc hỏi Nghĩa
+    // Trộn thứ tự và ngẫu nhiên hiển thị Từ hoặc Nghĩa
     function resetQuiz() {
       queue = validList
         .map(([word, meaning]) =>
           Math.random() < 0.5
-            ? { prompt: String(word), answer: String(meaning), hint: "Nhập nghĩa tương ứng" }
-            : { prompt: String(meaning), answer: String(word), hint: "Nhập từ tiếng Anh" }
+            ? { prompt: String(word), answer: String(meaning), label: "Nhập nghĩa tương ứng" }
+            : { prompt: String(meaning), answer: String(word), label: "Nhập từ tiếng Anh" }
         )
         .sort(() => Math.random() - 0.5);
       index = 0;
@@ -453,7 +407,7 @@
       render();
     }
 
-    // Hiển thị câu hỏi hiện tại hoặc màn hình báo cáo
+    // Hiển thị câu hỏi hiện tại bằng các thành phần M3 nguyên bản
     function render(prefill = "") {
       if (index >= queue.length) {
         renderReport();
@@ -461,28 +415,43 @@
       }
 
       const current = queue[index];
-      const percent = Math.round((index / queue.length) * 100);
+      const progress = index / queue.length;
 
       mount.innerHTML = `
-        <div class="vq-card">
+        <div class="vq-m3-card">
+          <md-elevation></md-elevation>
           <div class="vq-header">
             <span class="vq-title">${escapeHtml(title)}</span>
-            <span class="vq-badge">${index + 1} / ${queue.length}</span>
+            <md-assist-chip label="${index + 1} / ${queue.length}"></md-assist-chip>
           </div>
-          <div class="vq-progress">
-            <div class="vq-progress-bar" style="width:${percent}%"></div>
+          <md-linear-progress class="vq-progress" value="${progress}"></md-linear-progress>
+          <div class="vq-prompt-surface">
+            <h2 class="vq-prompt-word">${escapeHtml(current.prompt)}</h2>
           </div>
-          <div class="vq-prompt-wrap">
-            <span class="vq-hint">${current.hint}</span>
-            <h2 class="vq-prompt">${escapeHtml(current.prompt)}</h2>
-          </div>
-          <div class="vq-input-wrap">
-            <input id="vq-input" class="vq-input" type="text" autocomplete="off" spellcheck="false" placeholder="Nhập câu trả lời...">
-            <button id="vq-clear" class="vq-clear" type="button" aria-label="Xóa nội dung">×</button>
+          <div class="vq-field-wrap">
+            <md-outlined-text-field
+              id="vq-input"
+              label="${escapeHtml(current.label)}"
+              autocomplete="off"
+              spellcheck="false">
+              <md-icon-button id="vq-clear" slot="trailing-icon" type="button" aria-label="Xóa">
+                <md-icon>close</md-icon>
+              </md-icon-button>
+            </md-outlined-text-field>
           </div>
           <div class="vq-actions">
-            ${index > 0 ? '<button id="vq-back" class="vq-btn vq-btn-secondary" type="button" aria-label="Quay lại câu trước">←</button>' : ""}
-            <button id="vq-next" class="vq-btn vq-btn-primary" type="button">${index === queue.length - 1 ? "Hoàn thành" : "Tiếp theo"}</button>
+            ${
+              index > 0
+                ? `<md-filled-tonal-button id="vq-back" type="button">
+                    <md-icon slot="icon">arrow_back</md-icon>
+                    Quay lại
+                  </md-filled-tonal-button>`
+                : ""
+            }
+            <md-filled-button id="vq-next" class="vq-grow" type="button">
+              <md-icon slot="icon">${index === queue.length - 1 ? "check" : "arrow_forward"}</md-icon>
+              ${index === queue.length - 1 ? "Hoàn thành" : "Tiếp theo"}
+            </md-filled-button>
           </div>
         </div>
       `;
@@ -494,10 +463,10 @@
 
       input.value = prefill;
       const syncClear = () => {
-        clearBtn.style.display = input.value.length > 0 ? "flex" : "none";
+        clearBtn.style.visibility = input.value.length > 0 ? "visible" : "hidden";
       };
       syncClear();
-      input.focus();
+      requestAnimationFrame(() => input.focus());
 
       input.addEventListener("input", syncClear);
       clearBtn.addEventListener("click", () => {
@@ -533,13 +502,14 @@
       }
     }
 
-    // Hiển thị báo cáo cuối bài
+    // Hiển thị báo cáo cuối bài bằng các thành phần M3 nguyên bản
     function renderReport() {
       const correctCount = results.filter((r) => r.isCorrect).length;
       const accuracy = Math.round((correctCount / results.length) * 100);
 
+      // Nội dung xuất ra không kèm dòng tiêu đề ở đầu
       reportText =
-        `${title} — Kết quả: ${correctCount}/${results.length} (${accuracy}%)\n` +
+        `Kết quả: ${correctCount}/${results.length} (${accuracy}%)\n` +
         results
           .map((r) => `${r.isCorrect ? "✓" : "✗"} ${r.prompt}: ${r.userAns || "(bỏ trống)"} (Đáp án: ${r.answer})`)
           .join("\n");
@@ -549,7 +519,7 @@
           (r) => `
             <tr>
               <td>${escapeHtml(r.prompt)}</td>
-              <td><span class="vq-pill ${r.isCorrect ? "vq-ok" : "vq-err"}">${escapeHtml(r.userAns || "—")}</span></td>
+              <td><span class="vq-badge ${r.isCorrect ? "vq-badge-ok" : "vq-badge-err"}">${escapeHtml(r.userAns || "—")}</span></td>
               <td>${escapeHtml(r.answer)}</td>
             </tr>
           `
@@ -557,14 +527,13 @@
         .join("");
 
       mount.innerHTML = `
-        <div class="vq-card">
+        <div class="vq-m3-card">
+          <md-elevation></md-elevation>
           <div class="vq-header">
             <span class="vq-title">${escapeHtml(title)}</span>
-            <span class="vq-badge">Hoàn tất</span>
+            <md-assist-chip label="Hoàn tất"></md-assist-chip>
           </div>
-          <div class="vq-progress">
-            <div class="vq-progress-bar" style="width:100%"></div>
-          </div>
+          <md-linear-progress class="vq-progress" value="1"></md-linear-progress>
           <div class="vq-score-box">
             <p class="vq-score-num">${correctCount} / ${results.length}</p>
             <div class="vq-score-sub">Độ chính xác ${accuracy}%</div>
@@ -578,18 +547,25 @@
             </table>
           </div>
           <div class="vq-actions">
-            <button id="vq-copy" class="vq-btn vq-btn-secondary" type="button">Sao chép</button>
-            <button id="vq-retry" class="vq-btn vq-btn-primary" type="button">Làm lại</button>
+            <md-filled-tonal-button id="vq-copy" type="button">
+              <md-icon slot="icon">content_copy</md-icon>
+              <span id="vq-copy-label">Sao chép</span>
+            </md-filled-tonal-button>
+            <md-filled-button id="vq-retry" class="vq-grow" type="button">
+              <md-icon slot="icon">refresh</md-icon>
+              Làm lại
+            </md-filled-button>
           </div>
         </div>
       `;
 
       const copyBtn = mount.querySelector("#vq-copy");
+      const copyLabel = mount.querySelector("#vq-copy-label");
       copyBtn.addEventListener("click", () => {
         const ok = copyText(reportText);
-        copyBtn.textContent = ok ? "Đã sao chép ✓" : "Không thể chép";
+        copyLabel.textContent = ok ? "Đã sao chép" : "Lỗi chép";
         setTimeout(() => {
-          copyBtn.textContent = "Sao chép";
+          copyLabel.textContent = "Sao chép";
         }, 1800);
       });
 
@@ -599,6 +575,5 @@
     resetQuiz();
   }
 
-  // Xuất ra phạm vi toàn cục
   global.VocabQuiz = { start };
 })(window);
